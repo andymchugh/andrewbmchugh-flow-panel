@@ -38,7 +38,7 @@ export function displayMappingsInner(panelConfig: PanelConfig, svgHolder: SvgHol
   // Get the set of svgIds that exist in the svg
   let unmappedSvgIds = new Set<string>();
   const innerMappedIdRegExp = new RegExp('.*' + panelConfig.cellIdExtender + '.*');
-  const elements = svgHolder.doc.querySelectorAll('*[id]:not([id=""])');
+  const elements = svgHolder.root.querySelectorAll('*[id]:not([id=""])');
   Array.prototype.forEach.call( elements, function( el, i ) {
     if (el.id.search(innerMappedIdRegExp) < 0) {
       unmappedSvgIds.add(el.id);
@@ -116,4 +116,3 @@ export const DebuggingEditor = ({context, onChange}: StandardEditorProps<number>
     </div>
   </div>
 };
-

@@ -58,7 +58,7 @@ export type SvgAttribs = {
 };
 
 export type SvgHolder = {
-  doc: Document;
+  root: HTMLElement;
   attribs: SvgAttribs;
 }
 
@@ -145,7 +145,7 @@ function isFillColorElement(filters: PanelConfigElementFilter[] | undefined, ele
   return true;
 }
 
-function recurseElements(level: number, el: HTMLElement, cellData: SvgCell, cellIdMaker: CellIdMaker, additions: HTMLElement[], bespokeStateHolder: BespokeStateHolder): boolean {
+function recurseElements(level: number, el: HTMLElement, cellData: SvgCell, cellIdMaker: CellIdMaker, additions: Element[], bespokeStateHolder: BespokeStateHolder): boolean {
   const setAttributes = function(el: HTMLElement) {
 
     // 'pre' is needed to honour the CRs we embed in the label whilst also ensuring text doesn't
@@ -447,9 +447,60 @@ function setFillAttribute(el: HTMLElement, color: string | null | undefined, elA
   }
 }
 
+type FlowAnimationElementState = {
+  durationSecs: number;
+  direction: string;
+  generation: number;
+};
+
+const flowAnimationElementStates = new WeakMap<HTMLElement, FlowAnimationElementState>();
+
 function setFlowAnimationAttributes(el: HTMLElement, state: FlowAnimationState) {
+  const previousState = flowAnimationElementStates.get(el);
+  if (previousState &&
+    previousState.durationSecs === state.durationSecs &&
+    previousState.direction === state.direction) {
+    return;
+  }
+
+  const animations = typeof el.getAnimations === 'function'
+    ? el.getAnimations().filter((animation) => 'animationName' in animation)
+    : [];
+  const phases = animations.map((animation) => {
+    const timing = animation.effect?.getTiming();
+    const duration = timing?.duration;
+    const delay = timing?.delay;
+    const currentTime = animation.currentTime;
+    if (typeof duration !== 'number' || duration <= 0 ||
+      typeof delay !== 'number' ||
+      typeof currentTime !== 'number' || !Number.isFinite(currentTime)) {
+      return null;
+    }
+    const activeTime = currentTime - delay;
+    return activeTime >= 0 ? (activeTime % duration) / duration : null;
+  });
+
   el.style.animationDuration = state.durationSecs.toString() + 's';
   el.style.animationDirection = state.direction;
+  const generation = (previousState?.generation ?? 0) + 1;
+  flowAnimationElementStates.set(el, {durationSecs: state.durationSecs, direction: state.direction, generation});
+
+  if (state.durationSecs > 0 && typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      if (typeof el.getAnimations !== 'function' ||
+        flowAnimationElementStates.get(el)?.generation !== generation) {
+        return;
+      }
+      el.getAnimations()
+        .filter((animation) => 'animationName' in animation)
+        .forEach((animation, index) => {
+          const phase = phases[index];
+          if (phase !== null && typeof phase !== 'undefined') {
+            animation.currentTime = phase * state.durationSecs * 1000;
+          }
+        });
+    });
+  }
 }
 
 type SvgDriveBase = {

@@ -1,4 +1,42 @@
-import { svgPathBounds } from 'components/FillLevel';
+import { getClipper, svgPathBounds } from 'components/FillLevel';
+import { PanelConfigCellFillLevel } from 'components/Config';
+
+test('getClipper creates mounted SVG namespace elements and drives its clip rect', () => {
+    const doc = new DOMParser().parseFromString(
+        '<svg xmlns="http://www.w3.org/2000/svg"><path d="M 0 0 L 10 10 Z"/></svg>',
+        'image/svg+xml'
+    );
+    const path = doc.querySelector('path') as Element;
+    const config: PanelConfigCellFillLevel = {
+        dataRef: undefined,
+        bespokeDataRef: undefined,
+        datapoint: undefined,
+        thresholdLwrFillPercent: 0,
+        thresholdUprFillPercent: 100,
+        thresholdOffValue: undefined,
+        thresholdLwrValue: 0,
+        thresholdUprValue: 100,
+        fillDirection: 'bottomToTop',
+        valid: true,
+    };
+
+    const clipper = getClipper(config, () => 'clip-id', path);
+    expect(clipper).not.toBeNull();
+
+    const container = document.createElement('div');
+    const mountedSvg = document.adoptNode(doc.documentElement);
+    mountedSvg.appendChild(document.adoptNode(clipper!.element));
+    container.appendChild(mountedSvg);
+
+    expect(clipper!.element.namespaceURI).toEqual('http://www.w3.org/2000/svg');
+    expect(clipper!.element.children[0].namespaceURI).toEqual('http://www.w3.org/2000/svg');
+    expect(container.querySelector('#clip-id')).not.toBeNull();
+
+    clipper!.driver(50);
+    const rect = clipper!.element.querySelector('rect') as SVGRectElement;
+    expect(rect.getAttribute('y')).toEqual('5');
+    expect(rect.getAttribute('height')).toEqual('5');
+});
 
 // See https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/d
 // for source of example paths used in these tests.
