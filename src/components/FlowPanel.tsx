@@ -133,8 +133,8 @@ export const FlowPanel: React.FC<Props> = ({ options, data, width, height, timeZ
   const timeSliderScalarRef = useRef<number>(1);
   const debuggingCtrRef = useRef<DebuggingCtrs>({...options.debuggingCtr});
   const svgHolderRef = useRef<SvgHolder>();
+  const svgContainerRef = useRef<HTMLDivElement>(null);
   const clickHandlerRef = useRef<any>(null);
-  const svgDocBlankRef = useRef<Document>(new DOMParser().parseFromString('<svg/>', "text/xml"));
   const grafanaTheme = useRef<GrafanaTheme2>(useTheme2());
   const clickCellNameLast = useRef<string | undefined>();
 
@@ -189,7 +189,7 @@ export const FlowPanel: React.FC<Props> = ({ options, data, width, height, timeZ
       const svgDoc = new DOMParser().parseFromString(sanitizeSvgStr(svgStr), "text/xml");
       const svgAttribs = svgInit(svgDoc, grafanaTheme.current, panelConfig, siteConfig);
       svgHolderRef.current = {
-        doc: svgDoc,
+        root: svgDoc.documentElement as HTMLElement,
         attribs: svgAttribs,
       };
       const driveHighlighter = (selection: string | undefined) => {
@@ -202,6 +202,26 @@ export const FlowPanel: React.FC<Props> = ({ options, data, width, height, timeZ
       setInitialized(true);
     }
   }, [initialized, svgStr, panelConfig, siteConfig, options.highlighterSelection]);
+
+  //---------------------------------------------------------------------------
+  // Mount the SVG DOM only when it is loaded or re-initialized. Subsequent
+  // data, variable, and animation passes update this node in place.
+
+  useEffect(() => {
+    const container = svgContainerRef.current;
+    if (!container) {
+      return;
+    }
+
+    const root = initialized ? svgHolderRef.current?.root : undefined;
+    if (root) {
+      if (container.firstElementChild !== root) {
+        container.replaceChildren(root);
+      }
+    } else if (container.firstChild) {
+      container.replaceChildren();
+    }
+  });
   
   //---------------------------------------------------------------------------
   // Interpolate time-series data
@@ -244,8 +264,6 @@ export const FlowPanel: React.FC<Props> = ({ options, data, width, height, timeZ
     // Update the svg with current time-series and variable settings
     instrument('svgUpdate', svgUpdate)(svgHolder, tsData, highlighterSelection, animationsEnabled);
   }
-  const svgElement = (svgHolder ? svgHolder.doc : svgDocBlankRef.current).childNodes[0] as HTMLElement;
-
   //---------------------------------------------------------------------------
   // Debugging data exports
 
@@ -282,11 +300,11 @@ export const FlowPanel: React.FC<Props> = ({ options, data, width, height, timeZ
       if (options.debuggingCtr.displaySvgCtr) {
         if (options.debuggingCtr.displaySvgCtr !== debuggingCtrRef.current.displaySvgCtr) {
           debuggingCtrRef.current.displaySvgCtr = options.debuggingCtr.displaySvgCtr;
-          displaySvgInner(svgElement.outerHTML);
+          displaySvgInner(svgHolderRef.current.root.outerHTML);
         }
       }
     }
-  }, [options.debuggingCtr, data.series, tsData, svgElement.outerHTML, panelConfig]);
+  }, [options.debuggingCtr, data.series, tsData, panelConfig]);
 
   //---------------------------------------------------------------------------
   // Controls
@@ -413,11 +431,8 @@ export const FlowPanel: React.FC<Props> = ({ options, data, width, height, timeZ
               transform-origin: top left;
               `
               )}
-              onClick={clickHandlerRef.current}
-              // The externally received svg is sanitized when read in via sanitizeSvgStr which uses
-              // dompurify. We don't re-sanitize it on each rendering as we are in control of the
-              // modifications being made.
-              dangerouslySetInnerHTML={{__html: svgElement.outerHTML}}/>
+              ref={svgContainerRef}
+              onClick={clickHandlerRef.current}/>
           </div>
         </TransformComponent>
       </TransformWrapper>

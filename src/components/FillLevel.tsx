@@ -4,7 +4,7 @@ import { CellIdMaker, flowDebug } from './Utils';
 
 export type CellFillLevelDriver = (value: string | number | null) => void;
 export type CellFillLevelState = {
-  element: HTMLElement;
+  element: Element;
   reference: string;
   driver: CellFillLevelDriver;
 };
@@ -59,7 +59,7 @@ export function splitPath(d: string) {
   return dn.split(/[\s]+/);;
 }
 
-export function svgPathBounds(el: HTMLElement) {
+export function svgPathBounds(el: Element) {
   const d = el.getAttribute('d') || '';
   const toks = splitPath(d);
 
@@ -224,7 +224,7 @@ export function svgPathBounds(el: HTMLElement) {
   return null;
 }
 
-function svgShapeBounds(el: HTMLElement) {
+function svgShapeBounds(el: Element) {
   if (el.nodeName === 'rect') {
     const x = Number(el.getAttribute('x'));
     const y = Number(el.getAttribute('y'));
@@ -263,7 +263,7 @@ function svgShapeBounds(el: HTMLElement) {
   return null;
 }
 
-export function getClipper(config: PanelConfigCellFillLevel, cellIdMaker: CellIdMaker, el: HTMLElement): CellFillLevelState | null {
+export function getClipper(config: PanelConfigCellFillLevel, cellIdMaker: CellIdMaker, el: Element): CellFillLevelState | null {
   const bounds = (el.nodeName === 'path') ? svgPathBounds(el) : svgShapeBounds(el);
   if (!bounds) {
     return null;
@@ -272,12 +272,13 @@ export function getClipper(config: PanelConfigCellFillLevel, cellIdMaker: CellId
   const widthMax = bounds.xMax - bounds.xMin;
   const heightMax = bounds.yMax - bounds.yMin;
   
-  let r = document.createElement('rect');
+  const svgNamespace = 'http://www.w3.org/2000/svg';
+  let r = el.ownerDocument.createElementNS(svgNamespace, 'rect');
   r.setAttribute('x', bounds.xMin.toString());
   r.setAttribute('y', bounds.yMin.toString());
   r.setAttribute('width', widthMax.toString());
   r.setAttribute('height', heightMax.toString());
-  let clipPath = document.createElement('clipPath');
+  let clipPath = el.ownerDocument.createElementNS(svgNamespace, 'clipPath');
   clipPath.setAttribute('id', cellIdMaker());
   clipPath.appendChild(r);
 

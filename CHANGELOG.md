@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.21.0
+
+SVG Lifecycle
+-------------
+Improves animations so they don't reset when the time-slider is moved or fresh
+data arrives.
+
 ## 1.20.1
 
 Click Action Fixes
