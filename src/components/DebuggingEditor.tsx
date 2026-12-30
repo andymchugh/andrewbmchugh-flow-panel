@@ -8,7 +8,11 @@ import { TimeSeriesData } from 'components/TimeSeries';
 import { flowDebug } from './Utils';
 
 function displayDocs() {
-  window.open('https://github.com/andymchugh/andrewbmchugh-flow-panel/blob/main/src/README.md');
+  window.open(
+    'https://github.com/andymchugh/andrewbmchugh-flow-panel/blob/main/src/README.md',
+    '_blank',
+    'noopener,noreferrer'
+  );
 }
 
 function displayUnits() {
