@@ -111,7 +111,7 @@ function clickHandlerFactory(elementAttribs: Map<string, SvgElementAttribs>, lin
         const url = constructUrl(link, attribs, linkVariables, getTemplateSrv());
         if (url) {
           const sameTarget = link.sameTab && !event.ctrlKey && !event.shiftKey;
-          window.open(url, (sameTarget ? '_self' : undefined));
+          window.open(url, (sameTarget ? '_self' : '_blank'), 'noopener,noreferrer');
         }
       }
     }
@@ -201,7 +201,7 @@ export const FlowPanel: React.FC<Props> = ({ options, data, width, height, timeZ
       driveHighlighter(options.highlighterSelection);
       setInitialized(true);
     }
-  }, [initialized, svgStr, panelConfig, siteConfig, options.highlighterSelection]);
+  }, [svgStr, panelConfig, siteConfig, options.highlighterSelection]);
 
   //---------------------------------------------------------------------------
   // Mount the SVG DOM only when it is loaded or re-initialized. Subsequent
@@ -221,7 +221,7 @@ export const FlowPanel: React.FC<Props> = ({ options, data, width, height, timeZ
     } else if (container.firstChild) {
       container.replaceChildren();
     }
-  });
+  }, [initialized]);
   
   //---------------------------------------------------------------------------
   // Interpolate time-series data

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.21.1
+
+Click Action and Link Fixes
+---------------------------
+Fixes a 1.21.0 SVG initialization regression that broke links and clicks until the page had refreshed.
+
+Link Security
+-------------
+Adds `noopener,noreferrer` protections to links opened in a new tab, preventing the opened page from controlling the Grafana tab.
+
 ## 1.21.0
 
 SVG Lifecycle
